@@ -1,0 +1,69 @@
+/* Sidebar styles for Inventory Manager Dashboard (scoped) */
+.inventory-dashboard .sidebar {
+  width: 240px;
+  background: linear-gradient(180deg, #f4a261 0%, #ea8b54 60%, #e2764b 100%);
+  color: #fff;
+  padding: 16px 0;
+  transition: all 0.3s;
+}
+
+.inventory-dashboard .logo {
+  display: flex;
+  align-items: center;
+  padding: 0 20px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  margin-bottom: 20px;
+}
+
+.inventory-dashboard .logo i { font-size: 28px; margin-right: 10px; }
+.inventory-dashboard .logo h1 { font-size: 16px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; line-height: 1.2; }
+
+.inventory-dashboard .sidebar-menu { list-style: none; }
+.inventory-dashboard .sidebar-menu li { margin-bottom: 5px; }
+
+.inventory-dashboard .sidebar-menu a,
+.inventory-dashboard .sidebar-menu .linklike {
+  display: flex;
+  align-items: center;
+  padding: 10px 18px;
+  color: rgba(255, 255, 255, 0.95);
+  text-decoration: none;
+  transition: all 0.3s;
+  background: transparent;
+  border: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  line-height: 1.4;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.inventory-dashboard .sidebar-menu a:hover,
+.inventory-dashboard .sidebar-menu .linklike:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.inventory-dashboard .sidebar-menu a.active,
+.inventory-dashboard .sidebar-menu .linklike.active {
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  border-left: 4px solid #fff;
+}
+
+.inventory-dashboard .sidebar-menu i { margin-right: 10px; font-size: 16px; width: 18px; text-align: center; opacity: 0.95; }
+
+/* subtle separator under logo */
+.inventory-dashboard .logo { border-bottom: 1px solid rgba(255, 255, 255, 0.15); margin-bottom: 12px; padding-bottom: 16px; }
+
+/* Responsive adjustments */
+@media (max-width: 992px) {
+  .inventory-dashboard .sidebar { width: 100%; height: auto; }
+  .inventory-dashboard .sidebar-menu { display: flex; overflow-x: auto; }
+  .inventory-dashboard .sidebar-menu li { margin-bottom: 0; margin-right: 10px; }
+  .inventory-dashboard .sidebar-menu a, .inventory-dashboard .sidebar-menu .linklike { padding: 10px 15px; border-left: none; border-bottom: 3px solid transparent; }
+  .inventory-dashboard .sidebar-menu a:hover, .inventory-dashboard .sidebar-menu a.active, .inventory-dashboard .sidebar-menu .linklike:hover { border-left: none; border-bottom: 3px solid white; }
+}
