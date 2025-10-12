@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import AdminSidebar from './AdminSidebar';
 import { clearSession, getUser } from '../../lib/token';
 import './adminReports.css';
+import api from '../../lib/api';
 
 export default function AdminReports() {
   const navigate = useNavigate();
@@ -21,6 +22,167 @@ export default function AdminReports() {
 
   // pagination active page (fake)
   const [activePage, setActivePage] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [reports, setReports] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [stats, setStats] = useState({ totalReports: 0, monthReports: 0, scheduledReports: 0, complianceRate: 0, categoryCounts: {} });
+  const [query, setQuery] = useState('');
+  const [filters, setFilters] = useState({ category: 'all', status: 'all', type: '', schedule: 'all' });
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState({
+    title: '',
+    reportType: '',
+    category: 'summary',
+    status: 'completed',
+    startDate: '',
+    endDate: '',
+    description: '',
+    sections: '',
+    tags: ''
+  });
+
+  const loadReports = async () => {
+    try {
+      setLoading(true);
+      setError('');
+      const params = {
+        q: query || undefined,
+        category: filters.category !== 'all' ? filters.category : undefined,
+        status: filters.status !== 'all' ? filters.status : undefined,
+        type: filters.type || undefined,
+        schedule: filters.schedule === 'true' ? 'true' : undefined
+      };
+      const { data } = await api.get('/health/reports', { params });
+      setReports(Array.isArray(data?.items) ? data.items : []);
+      setTotal(Number(data?.total) || 0);
+    } catch (e) {
+      setError('Failed to load reports');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadStats = async () => {
+    try {
+      const { data } = await api.get('/health/reports/stats');
+      setStats({
+        totalReports: Number(data?.totalReports) || 0,
+        monthReports: Number(data?.monthReports) || 0,
+        scheduledReports: Number(data?.scheduledReports) || 0,
+        complianceRate: Number(data?.complianceRate) || 0,
+        categoryCounts: data?.categoryCounts || {}
+      });
+    } catch {
+      /* noop */
+    }
+  };
+
+  useEffect(() => {
+    loadReports();
+    loadStats();
+  }, []);
+
+  const openCreate = () => {
+    setEditingId(null);
+    setForm({ title: '', reportType: '', category: 'summary', status: 'completed', startDate: '', endDate: '', description: '', sections: '', tags: '' });
+    setModalOpen(true);
+  };
+
+  const openEdit = (r) => {
+    setEditingId(r?._id);
+    setForm({
+      title: r?.title || '',
+      reportType: r?.reportType || '',
+      category: r?.category || 'summary',
+      status: r?.status || 'completed',
+      startDate: r?.dateRange?.start ? String(r.dateRange.start).slice(0,10) : '',
+      endDate: r?.dateRange?.end ? String(r.dateRange.end).slice(0,10) : '',
+      description: r?.description || '',
+      sections: Array.isArray(r?.sections) ? r.sections.join(', ') : '',
+      tags: Array.isArray(r?.tags) ? r.tags.join(', ') : ''
+    });
+    setModalOpen(true);
+  };
+
+  const submitForm = async (e) => {
+    e.preventDefault();
+    const payload = {
+      title: form.title,
+      reportType: form.reportType,
+      category: form.category,
+      status: form.status,
+      description: form.description,
+      sections: form.sections,
+      tags: form.tags,
+      startDate: form.startDate,
+      endDate: form.endDate
+    };
+    try {
+      setLoading(true);
+      setError('');
+      if (editingId) {
+        await api.put(`/health/reports/${editingId}`, payload);
+      } else {
+        await api.post('/health/reports', payload);
+      }
+      setModalOpen(false);
+      await loadReports();
+      await loadStats();
+    } catch (err) {
+      setError('Failed to save report');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const onDelete = async (id) => {
+    if (!window.confirm('Delete this report?')) return;
+    try {
+      setLoading(true);
+      setError('');
+      await api.delete(`/health/reports/${id}`);
+      await loadReports();
+      await loadStats();
+    } catch {
+      setError('Failed to delete report');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const exportPdf = async (id) => {
+    try {
+      const res = await api.get(`/health/reports/${id}/export/pdf`, { responseType: 'blob' });
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'report.pdf';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch {
+      alert('Failed to export PDF');
+    }
+  };
+
+  const exportCsv = async (id) => {
+    try {
+      const res = await api.get(`/health/reports/${id}/export/csv`, { responseType: 'blob' });
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'report.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch {
+      alert('Failed to export CSV');
+    }
+  };
 
   return (
     <div className="admin-dashboard admin-reports">
@@ -43,9 +205,6 @@ export default function AdminReports() {
           <div className="report-filters">
             <div className="section-header">
               <div className="section-title">Report Filters</div>
-              <button className="btn btn-primary" onClick={() => { alert('Exporting all reports...'); setTimeout(()=>alert('All reports exported!'), 1500); }}>
-                <i className="fas fa-file-export"></i> Export All
-              </button>
             </div>
 
             <div className="filter-row">
@@ -61,13 +220,13 @@ export default function AdminReports() {
 
               <div className="filter-group">
                 <label className="form-label">Report Type</label>
-                <select className="form-control" defaultValue="All Reports">
-                  <option>All Reports</option>
-                  <option>User Activity</option>
-                  <option>System Health</option>
-                  <option>Medical Data</option>
-                  <option>Inventory Status</option>
-                  <option>Compliance</option>
+                <select className="form-control" value={filters.type} onChange={(e)=> setFilters((f)=>({ ...f, type: e.target.value }))}>
+                  <option value="">All Reports</option>
+                  <option value="User Activity">User Activity</option>
+                  <option value="System Health">System Health</option>
+                  <option value="Medical Data">Medical Data</option>
+                  <option value="Inventory Status">Inventory Status</option>
+                  <option value="Compliance">Compliance</option>
                 </select>
               </div>
 
@@ -86,12 +245,12 @@ export default function AdminReports() {
             <div className="filter-row">
               <div className="filter-group">
                 <label className="form-label">Start Date</label>
-                <input type="date" className="form-control" />
+                <input type="date" className="form-control" value={form.startDate} onChange={(e)=> setForm((f)=>({ ...f, startDate: e.target.value }))} />
               </div>
 
               <div className="filter-group">
                 <label className="form-label">End Date</label>
-                <input type="date" className="form-control" />
+                <input type="date" className="form-control" value={form.endDate} onChange={(e)=> setForm((f)=>({ ...f, endDate: e.target.value }))} />
               </div>
 
               <div className="filter-group">
@@ -105,11 +264,14 @@ export default function AdminReports() {
             </div>
 
             <div className="filter-row">
-              <button className="btn btn-primary" onClick={() => { alert('Applying filters...'); setTimeout(()=>alert('Reports updated!'), 1200); }}>
+              <button className="btn btn-primary" onClick={() => { loadReports(); }}>
                 <i className="fas fa-filter"></i> Apply Filters
               </button>
-              <button className="btn" onClick={() => alert('Filters reset!')}>
+              <button className="btn" onClick={() => { setQuery(''); setFilters({ category: 'all', status: 'all', type: '', schedule: 'all' }); loadReports(); }}>
                 <i className="fas fa-redo"></i> Reset Filters
+              </button>
+              <button className="btn btn-success" onClick={openCreate}>
+                <i className="fas fa-plus"></i> New Report
               </button>
             </div>
           </div>
@@ -118,25 +280,25 @@ export default function AdminReports() {
           <div className="report-cards">
             <div className="report-card">
               <div className="report-icon"><i className="fas fa-users"></i></div>
-              <div className="report-value">247</div>
+              <div className="report-value">{stats.totalReports}</div>
               <div className="report-title">Active Users</div>
               <div className="report-desc">+12 from last month</div>
             </div>
             <div className="report-card">
               <div className="report-icon success"><i className="fas fa-heartbeat"></i></div>
-              <div className="report-value">1,284</div>
+              <div className="report-value">{stats.monthReports}</div>
               <div className="report-title">Health Records</div>
               <div className="report-desc">98.7% complete</div>
             </div>
             <div className="report-card">
               <div className="report-icon info"><i className="fas fa-boxes"></i></div>
-              <div className="report-value">5,672</div>
+              <div className="report-value">{stats.scheduledReports}</div>
               <div className="report-title">Inventory Items</div>
               <div className="report-desc">87% in stock</div>
             </div>
             <div className="report-card">
               <div className="report-icon warning"><i className="fas fa-exclamation-triangle"></i></div>
-              <div className="report-value">23</div>
+              <div className="report-value">{stats.complianceRate}%</div>
               <div className="report-title">Alerts Triggered</div>
               <div className="report-desc">This month</div>
             </div>
@@ -154,199 +316,123 @@ export default function AdminReports() {
             </div>
           </div>
 
-          {/* Report Charts */}
-          <div className="report-charts">
-            <div className="section-header">
-              <div className="section-title">Analytics Overview</div>
-              <button className="btn btn-primary" onClick={() => { alert('Exporting charts...'); setTimeout(()=>alert('Charts exported!'), 1200); }}>
-                <i className="fas fa-download"></i> Export Charts
-              </button>
-            </div>
-
-            <div className="chart-container">
-              <div className="chart-title">User Activity Over Time</div>
-              <div className="chart-placeholder">
-                <i className="fas fa-chart-bar" style={{fontSize: 48, marginRight: 15}}></i>
-                User Activity Chart Visualization
-              </div>
-            </div>
-
-            <div className="chart-container">
-              <div className="chart-title">System Health Metrics</div>
-              <div className="chart-placeholder">
-                <i className="fas fa-chart-line" style={{fontSize: 48, marginRight: 15}}></i>
-                System Health Metrics Visualization
-              </div>
-            </div>
-          </div>
-
-          {/* Audit Logs */}
-          <div className="audit-logs">
-            <div className="section-header">
-              <div className="section-title">Recent Activity Logs</div>
-              <button className="btn btn-primary" onClick={() => { alert('Exporting activity logs...'); setTimeout(()=>alert('Logs exported!'), 1200); }}>
-                <i className="fas fa-file-csv"></i> Export Logs
-              </button>
-            </div>
-
-            <div className="table-container">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Timestamp</th>
-                    <th>User</th>
-                    <th>Role</th>
-                    <th>Action</th>
-                    <th>Resource</th>
-                    <th>Details</th>
+          <div className="table-container">
+            {error && <div className="error" style={{ marginBottom: 10, color: 'var(--danger)' }}>{error}</div>}
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Type</th>
+                  <th>Category</th>
+                  <th>Status</th>
+                  <th>Start</th>
+                  <th>End</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {reports.map((r) => (
+                  <tr key={r._id}>
+                    <td>{r.title}</td>
+                    <td>{r.reportType}</td>
+                    <td>{r.category}</td>
+                    <td>{r.status}</td>
+                    <td>{r?.dateRange?.start ? String(r.dateRange.start).slice(0,10) : ''}</td>
+                    <td>{r?.dateRange?.end ? String(r.dateRange.end).slice(0,10) : ''}</td>
+                    <td>
+                      <button className="btn btn-sm" onClick={() => openEdit(r)}><i className="fas fa-edit"></i> Edit</button>
+                      <button className="btn btn-danger btn-sm" onClick={() => onDelete(r._id)}><i className="fas fa-trash"></i></button>
+                      <button className="btn btn-info btn-sm" onClick={() => exportPdf(r._id)}><i className="fas fa-file-pdf"></i></button>
+                      <button className="btn btn-primary btn-sm" onClick={() => exportCsv(r._id)}><i className="fas fa-file-csv"></i></button>
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>2023-10-15 14:32:18</td>
-                    <td>Dr. Michael Chen</td>
-                    <td><span className="user-role role-medical">Medical Officer</span></td>
-                    <td><span className="action-type action-update">Updated</span></td>
-                    <td>Health Record #4821</td>
-                    <td>Modified patient vitals</td>
-                  </tr>
-                  <tr>
-                    <td>2023-10-15 13:45:02</td>
-                    <td>Sarah Johnson</td>
-                    <td><span className="user-role role-admin">Administrator</span></td>
-                    <td><span className="action-type action-create">Created</span></td>
-                    <td>User Account</td>
-                    <td>New crew member account</td>
-                  </tr>
-                  <tr>
-                    <td>2023-10-15 12:18:37</td>
-                    <td>Robert Williams</td>
-                    <td><span className="user-role role-inventory">Inventory Manager</span></td>
-                    <td><span className="action-type action-update">Updated</span></td>
-                    <td>Inventory Item #872</td>
-                    <td>Adjusted stock levels</td>
-                  </tr>
-                  <tr>
-                    <td>2023-10-15 11:05:55</td>
-                    <td>Dr. Elena Rodriguez</td>
-                    <td><span className="user-role role-medical">Medical Officer</span></td>
-                    <td><span className="action-type action-access">Accessed</span></td>
-                    <td>Medical Database</td>
-                    <td>Viewed patient records</td>
-                  </tr>
-                  <tr>
-                    <td>2023-10-15 09:42:11</td>
-                    <td>James Wilson</td>
-                    <td><span className="user-role role-crew">Crew Member</span></td>
-                    <td><span className="action-type action-update">Updated</span></td>
-                    <td>Personal Information</td>
-                    <td>Changed contact details</td>
-                  </tr>
-                  <tr>
-                    <td>2023-10-14 16:28:44</td>
-                    <td>Sarah Johnson</td>
-                    <td><span className="user-role role-admin">Administrator</span></td>
-                    <td><span className="action-type action-delete">Deleted</span></td>
-                    <td>User Account #129</td>
-                    <td>Deactivated former crew</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div className="pagination">
-              <div className="pagination-info">Showing 1-6 of 128 activities</div>
-              <div className="pagination-controls">
-                {[1,2,3].map(p => (
-                  <button key={p} className={`page-btn ${activePage===p ? 'active' : ''}`} onClick={() => { setActivePage(p); alert(`Loading page ${p}...`); }}>{p}</button>
                 ))}
-                <button className="page-btn" onClick={() => { setActivePage(p => Math.min(p+1, 3)); alert('Loading next page...'); }}>Next</button>
-              </div>
-            </div>
+                {!reports.length && (
+                  <tr><td colSpan={7} style={{ textAlign: 'center' }}>{loading ? 'Loading...' : 'No reports found'}</td></tr>
+                )}
+              </tbody>
+            </table>
           </div>
 
-          {/* Export Section */}
-          <div className="export-section">
-            <div className="section-header">
-              <div className="section-title">Data Export Options</div>
-              <button className="btn btn-primary" onClick={() => alert('Opening export settings...')}>
-                <i className="fas fa-cog"></i> Export Settings
-              </button>
-            </div>
+          
 
-            <div className="export-options">
-              <div className="export-card">
-                <div className="export-icon"><i className="fas fa-file-csv"></i></div>
-                <div className="export-title">CSV Export</div>
-                <div className="export-desc">Export data in CSV format for spreadsheet analysis</div>
-                <button className="btn btn-primary btn-sm" onClick={() => { alert('Preparing CSV download...'); setTimeout(()=>alert('CSV ready!'), 1000); }}><i className="fas fa-download"></i> Download</button>
-              </div>
+          
 
-              <div className="export-card">
-                <div className="export-icon"><i className="fas fa-file-pdf"></i></div>
-                <div className="export-title">PDF Report</div>
-                <div className="export-desc">Generate formatted PDF reports for documentation</div>
-                <button className="btn btn-danger btn-sm" onClick={() => { alert('Preparing PDF download...'); setTimeout(()=>alert('PDF ready!'), 1200); }}><i className="fas fa-download"></i> Download</button>
-              </div>
-
-              <div className="export-card">
-                <div className="export-icon"><i className="fas fa-file-excel"></i></div>
-                <div className="export-title">Excel Export</div>
-                <div className="export-desc">Export to Excel with formatted tables and charts</div>
-                <button className="btn btn-success btn-sm" onClick={() => { alert('Preparing Excel download...'); setTimeout(()=>alert('Excel ready!'), 1200); }}><i className="fas fa-download"></i> Download</button>
-              </div>
-
-              <div className="export-card">
-                <div className="export-icon"><i className="fas fa-database"></i></div>
-                <div className="export-title">Database Backup</div>
-                <div className="export-desc">Full database backup for regulatory compliance</div>
-                <button className="btn btn-info btn-sm" onClick={() => { alert('Preparing backup...'); setTimeout(()=>alert('Backup ready!'), 1500); }}><i className="fas fa-download"></i> Download</button>
-              </div>
-            </div>
-
-            <div className="filter-row">
-              <div className="filter-group">
-                <label className="form-label">Anonymization Level</label>
-                <select className="form-control" defaultValue="No Anonymization">
-                  <option>No Anonymization</option>
-                  <option>Partial Anonymization</option>
-                  <option>Full Anonymization (GDPR Compliant)</option>
-                </select>
-              </div>
-
-              <div className="filter-group">
-                <label className="form-label">Data Scope</label>
-                <select className="form-control" defaultValue="All Data">
-                  <option>All Data</option>
-                  <option>Medical Records Only</option>
-                  <option>User Activity Only</option>
-                  <option>System Logs Only</option>
-                  <option>Inventory Data Only</option>
-                </select>
-              </div>
-
-              <div className="filter-group">
-                <label className="form-label">Date Range</label>
-                <select className="form-control" defaultValue="Last 30 Days">
-                  <option>Last 30 Days</option>
-                  <option>Last 90 Days</option>
-                  <option>Last Year</option>
-                  <option>Custom Range</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="filter-row">
-              <button className="btn btn-primary" onClick={() => { alert('Generating custom export...'); setTimeout(()=>alert('Custom export completed!'), 1500); }}>
-                <i className="fas fa-file-export"></i> Generate Custom Export
-              </button>
-              <button className="btn btn-warning" onClick={() => alert('Opening schedule configuration...')}>
-                <i className="fas fa-history"></i> Schedule Regular Export
-              </button>
-            </div>
-          </div>
+          
         </main>
       </div>
+      {modalOpen && (
+        <div className="modal open" onClick={(e) => { if (e.target.classList.contains('modal')) setModalOpen(false); }}>
+          <div className="modal-content">
+            <div className="modal-header">
+              <div className="modal-title">{editingId ? 'Edit Report' : 'Create Report'}</div>
+              <button className="close-modal" onClick={() => setModalOpen(false)}>&times;</button>
+            </div>
+            <form onSubmit={submitForm}>
+              <div className="modal-body">
+                <div className="form-row">
+                  <div className="form-group">
+                    <label className="form-label">Title</label>
+                    <input className="form-control" value={form.title} onChange={(e)=> setForm((f)=>({ ...f, title: e.target.value }))} required />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Report Type</label>
+                    <input className="form-control" value={form.reportType} onChange={(e)=> setForm((f)=>({ ...f, reportType: e.target.value }))} required />
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label className="form-label">Category</label>
+                    <select className="form-control" value={form.category} onChange={(e)=> setForm((f)=>({ ...f, category: e.target.value }))}>
+                      <option value="summary">summary</option>
+                      <option value="compliance">compliance</option>
+                      <option value="inventory">inventory</option>
+                      <option value="medical">medical</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Status</label>
+                    <select className="form-control" value={form.status} onChange={(e)=> setForm((f)=>({ ...f, status: e.target.value }))}>
+                      <option value="completed">completed</option>
+                      <option value="scheduled">scheduled</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label className="form-label">Start Date</label>
+                    <input type="date" className="form-control" value={form.startDate} onChange={(e)=> setForm((f)=>({ ...f, startDate: e.target.value }))} required />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">End Date</label>
+                    <input type="date" className="form-control" value={form.endDate} onChange={(e)=> setForm((f)=>({ ...f, endDate: e.target.value }))} required />
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Description</label>
+                  <textarea className="form-control" value={form.description} onChange={(e)=> setForm((f)=>({ ...f, description: e.target.value }))} />
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label className="form-label">Sections (comma separated)</label>
+                    <input className="form-control" value={form.sections} onChange={(e)=> setForm((f)=>({ ...f, sections: e.target.value }))} />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Tags (comma separated)</label>
+                    <input className="form-control" value={form.tags} onChange={(e)=> setForm((f)=>({ ...f, tags: e.target.value }))} />
+                  </div>
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn" onClick={() => setModalOpen(false)}>Cancel</button>
+                <button type="submit" className="btn btn-primary" disabled={loading}>
+                  <i className="fas fa-save"></i> {editingId ? 'Update' : 'Create'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
