@@ -41,8 +41,10 @@
 /* Audit Logs */
 .audit-logs { background:#fff; border-radius:10px; box-shadow:0 5px 15px rgba(0,0,0,0.05); padding:25px; margin-bottom:30px; }
 .logs-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
-.search-box { display:flex; gap:10px; }
+.search-box { display:flex; gap:10px; align-items:center; }
 .search-input { padding:8px 15px; border:1px solid #ddd; border-radius:4px; width:250px; }
+.logs-header .search-input { height:36px; }
+.logs-header .btn { height:36px; display:inline-flex; align-items:center; }
 .logs-table { width:100%; border-collapse:collapse; }
 .logs-table th, .logs-table td { padding:12px 15px; text-align:left; border-bottom:1px solid #eee; }
 .logs-table th { background:#f8f9fa; font-weight:600; color:#555; }

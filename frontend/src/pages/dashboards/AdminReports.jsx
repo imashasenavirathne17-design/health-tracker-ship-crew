@@ -316,6 +316,16 @@ export default function AdminReports() {
             </div>
           </div>
 
+          {/* Report Templates */}
+          <div className="report-templates">
+            <div className="section-header">
+              <div className="section-title">Report Templates</div>
+              <button className="btn btn-primary" onClick={openCreate}>
+                <i className="fas fa-plus"></i> New Template
+              </button>
+            </div>
+          </div>
+
           <div className="table-container">
             {error && <div className="error" style={{ marginBottom: 10, color: 'var(--danger)' }}>{error}</div>}
             <table className="data-table">
