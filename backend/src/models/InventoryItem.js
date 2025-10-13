@@ -9,6 +9,7 @@ const InventoryItemSchema = new mongoose.Schema(
     iconClass: { type: String, default: 'supplies' },
     qty: { type: Number, required: true, min: 0, default: 0 },
     min: { type: Number, required: true, min: 0, default: 0 },
+    unitPrice: { type: Number, min: 0, default: 0 },
     expiry: { type: Date },
     zone: { type: String, trim: true },
     supplier: { type: String, trim: true },

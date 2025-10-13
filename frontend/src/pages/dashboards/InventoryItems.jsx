@@ -28,6 +28,7 @@ export default function InventoryItems() {
     zone: 'Medical Bay - Refrigerator',
     barcode: '',
     notes: '',
+    unitPrice: 0,
     icon: 'box',
     iconClass: 'supplies',
   });
@@ -68,6 +69,7 @@ export default function InventoryItems() {
           supplier: it.supplier,
           barcode: it.barcode,
           notes: it.notes,
+          unitPrice: it.unitPrice || 0,
         }));
         if (!abort) {
           setItems(mapped);
@@ -125,7 +127,7 @@ export default function InventoryItems() {
     setForm({
       name: '', category: 'Medication', type: '', qty: 0, min: 0, expiry: '',
       supplier: '', zone: 'Medical Bay - Refrigerator', barcode: '', notes: '',
-      icon: 'box', iconClass: 'supplies',
+      unitPrice: 0, icon: 'box', iconClass: 'supplies',
     });
     setModalMode('create');
     setModalOpen(true);
@@ -147,6 +149,7 @@ export default function InventoryItems() {
           // Ensure numbers
           qty: Number(form.qty || 0),
           min: Number(form.min || 0),
+          unitPrice: Number(form.unitPrice || 0),
           expiry: form.expiry || null,
         }),
       });
@@ -175,6 +178,7 @@ export default function InventoryItems() {
         supplier: saved.supplier,
         barcode: saved.barcode,
         notes: saved.notes,
+        unitPrice: saved.unitPrice || 0,
       };
       setItems((prev) => {
         const idx = prev.findIndex((x) => x.id === normalized.id);
@@ -185,6 +189,20 @@ export default function InventoryItems() {
         }
         return [normalized, ...prev];
       });
+
+      // Add to expense management tracking
+      if (typeof window.addInventoryItem === 'function') {
+        window.addInventoryItem({
+          name: saved.name,
+          category: saved.category,
+          qty: saved.qty,
+          unitPrice: saved.unitPrice || 0,
+          supplier: saved.supplier,
+          expiry: saved.expiry,
+          notes: saved.notes,
+        });
+      }
+
       setModalOpen(false);
       setEditingId(null);
     } catch (e) {
@@ -213,6 +231,7 @@ export default function InventoryItems() {
       zone: it.zone || 'Medical Bay - Refrigerator',
       barcode: it.barcode || '',
       notes: it.notes || '',
+      unitPrice: it.unitPrice ?? 0,
       icon: it.icon || 'box',
       iconClass: it.iconClass || 'supplies',
     });
@@ -233,6 +252,7 @@ export default function InventoryItems() {
       zone: it.zone || 'Medical Bay - Refrigerator',
       barcode: it.barcode || '',
       notes: it.notes || '',
+      unitPrice: it.unitPrice ?? 0,
       icon: it.icon || 'box',
       iconClass: it.iconClass || 'supplies',
     });
@@ -465,6 +485,16 @@ export default function InventoryItems() {
                 <div className="form-group">
                   <label className="form-label">Minimum Stock Level</label>
                   <input type="number" className="form-control" placeholder="Alert threshold" value={form.min} onChange={(e) => setForm(s => ({ ...s, min: e.target.value }))} disabled={modalMode==='view'} />
+                </div>
+              </div>
+              <div className="form-row">
+                <div className="form-group">
+                  <label className="form-label">Unit Price ($)</label>
+                  <input type="number" step="0.01" min="0" className="form-control" placeholder="0.00" value={form.unitPrice} onChange={(e) => setForm(s => ({ ...s, unitPrice: e.target.value }))} disabled={modalMode==='view'} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Total Value</label>
+                  <input type="text" className="form-control" value={`$${(form.qty * form.unitPrice).toFixed(2)}`} disabled />
                 </div>
               </div>
               <div className="form-row">

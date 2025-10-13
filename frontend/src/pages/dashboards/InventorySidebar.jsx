@@ -25,8 +25,8 @@ export default function InventorySidebar({ onLogout }) {
     ? 'barcode'
     : pathname.includes('/dashboard/inventory/waste')
     ? 'waste'
-    : pathname.includes('/dashboard/inventory/predict')
-    ? 'predict'
+    : pathname.includes('/dashboard/inventory/expense')
+    ? 'expense'
     : pathname.includes('/dashboard/inventory/transfer')
     ? 'transfer'
     : 'dashboard';
@@ -43,7 +43,7 @@ export default function InventorySidebar({ onLogout }) {
     else if (pathname.includes('/dashboard/inventory/audit-trail')) setActive('audit-trail');
     else if (pathname.includes('/dashboard/inventory/barcode')) setActive('barcode');
     else if (pathname.includes('/dashboard/inventory/waste')) setActive('waste');
-    else if (pathname.includes('/dashboard/inventory/predict')) setActive('predict');
+    else if (pathname.includes('/dashboard/inventory/expense')) setActive('expense');
     else if (pathname.includes('/dashboard/inventory/transfer')) setActive('transfer');
     else setActive('dashboard');
   }, [pathname]);
@@ -106,8 +106,8 @@ export default function InventorySidebar({ onLogout }) {
           </Link>
         </li>
         <li>
-          <Link to="/dashboard/inventory/predict" className={active === 'predict' ? 'active' : ''} onClick={() => setActive('predict')}>
-            <i className="fas fa-chart-line"></i> Predictive Restocking
+          <Link to="/dashboard/inventory/expense" className={active === 'expense' ? 'active' : ''} onClick={() => setActive('expense')}>
+            <i className="fas fa-dollar-sign"></i> Expense Management
           </Link>
         </li>
         <li>
