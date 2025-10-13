@@ -4,9 +4,9 @@
   "description": "MERN app. Health Officer role.",
   "main": "index.js",
   "scripts": {
-  "dev": "concurrently \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
-  "test": "echo \"Error: no test specified\" && exit 1"
-   },
+    "dev": "node init && concurrently \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/imashasenavirathne17-design/health-tracker-ship-crew.git"
