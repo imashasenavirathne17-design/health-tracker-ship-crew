@@ -19,9 +19,9 @@ router.get('/expenses', ctrl.getExpenseRecords);
 // Read one
 router.get('/:id', ctrl.getItemById);
 
-// Mutations restricted to inventory officers only
-router.post('/', requireRole('inventory'), ctrl.createItem);
-router.patch('/:id', requireRole('inventory'), ctrl.updateItem);
-router.delete('/:id', requireRole('inventory'), ctrl.deleteItem);
+// Mutations restricted to inventory officers, health officers, and admins
+router.post('/', requireRole('inventory', 'health', 'admin'), ctrl.createItem);
+router.patch('/:id', requireRole('inventory', 'health', 'admin'), ctrl.updateItem);
+router.delete('/:id', requireRole('inventory', 'admin'), ctrl.deleteItem);
 
 module.exports = router;
