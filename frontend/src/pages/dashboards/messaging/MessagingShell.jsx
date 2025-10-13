@@ -793,6 +793,21 @@ export default function MessagingShell({
     .filter(Boolean)
     .join(' ');
 
+  // Templates management (allow adding new quick templates locally)
+  const [localTemplates, setLocalTemplates] = useState(templates);
+  useEffect(() => { setLocalTemplates(templates); }, [templates]);
+  const [showTemplateModal, setShowTemplateModal] = useState(false);
+  const [newTemplate, setNewTemplate] = useState({ title: '', desc: '', cls: '' });
+  const saveTemplate = () => {
+    const title = (newTemplate.title || '').trim();
+    const desc = (newTemplate.desc || '').trim();
+    if (!title || !desc) return;
+    const key = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`;
+    setLocalTemplates((prev) => [...prev, { key, title, desc, cls: newTemplate.cls || '' }]);
+    setShowTemplateModal(false);
+    setNewTemplate({ title: '', desc: '', cls: '' });
+  };
+
   const [contactSearch, setContactSearch] = useState('');
   const [contacts, setContacts] = useState([]);
   const [loadingContacts, setLoadingContacts] = useState(false);
@@ -1004,42 +1019,38 @@ export default function MessagingShell({
                   onChange={(e) => setContactSearch(e.target.value)}
                 />
               </div>
-            </div>
-            <div className="contacts-list">
-              {loadingContacts ? (
-                <div className="empty-state">Loading contacts…</div>
-              ) : contactsError ? (
-                <div className="empty-state" style={{ color: '#b3202c' }}>{contactsError}</div>
-              ) : groupedContacts.length === 0 ? (
-                <div className="empty-state">No contacts match the search filters.</div>
-              ) : (
-                groupedContacts.map(([dept, members]) => (
-                  <div className="contact-group" key={dept}>
-                    <div className="group-title">{dept}</div>
-                    {members.map((c) => (
-                      <div
-                        key={c.id}
-                        className={`contact-item ${activeId === c.id ? 'active' : ''}`}
-                        onClick={() => setActiveId(c.id)}
-                      >
-                        <img
-                          src={`https://ui-avatars.com/api/?name=${encodeURIComponent(c.name)}&size=48&background=${c.avatarBg}&color=fff`}
-                          alt={c.name}
-                          className="contact-avatar"
-                        />
-                        <div className="contact-info">
-                          <div className="contact-name">{c.name}</div>
-                          <div className="contact-role">{c.roleLabel}</div>
+              <div className="contacts-list">
+                {loadingContacts ? (
+                  <div className="empty-state">Loading contacts…</div>
+                ) : contactsError ? (
+                  <div className="empty-state" style={{ color: '#b3202c' }}>{contactsError}</div>
+                ) : groupedContacts.length === 0 ? (
+                  <div className="empty-state">No contacts match the search filters.</div>
+                ) : (
+                  groupedContacts.map(([dept, members]) => (
+                    <div className="contact-group" key={dept}>
+                      <div className="group-title">{dept}</div>
+                      {members.map((c) => (
+                        <div
+                          key={c.id}
+                          className={`contact-item ${activeId === c.id ? 'active' : ''}`}
+                          onClick={() => setActiveId(c.id)}
+                        >
+                          <img
+                            src={`https://ui-avatars.com/api/?name=${encodeURIComponent(c.name)}&size=48&background=${c.avatarBg}&color=fff`}
+                            alt={c.name}
+                            className="contact-avatar"
+                          />
+                          <div className="contact-info">
+                            <div className="contact-name">{c.name}</div>
+                            <div className="contact-role">{c.roleLabel}</div>
+                          </div>
                         </div>
-                        <div className="contact-status">
-                          <span className={`status-dot ${c.status}`} />
-                          <span>{c.status === 'online' ? 'Online' : 'Offline'}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ))
-              )}
+                      ))}
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
           </div>
 
@@ -1132,10 +1143,10 @@ export default function MessagingShell({
         <div className="quick-templates">
           <div className="section-header">
             <div className="section-title">Quick Message Templates</div>
-            <button className="btn btn-primary"><i className="fas fa-plus" /> New Template</button>
+            <button className="btn btn-primary" onClick={() => setShowTemplateModal(true)}><i className="fas fa-plus" /> New Template</button>
           </div>
           <div className="templates-grid">
-            {templates.map((template) => (
+            {localTemplates.map((template) => (
               <div
                 key={template.key}
                 className={`template-card ${template.cls || ''}`}
@@ -1216,6 +1227,57 @@ export default function MessagingShell({
           )}
         </div>
       </div>
+
+      {showTemplateModal && (
+        <div className="detail-modal" onClick={() => setShowTemplateModal(false)}>
+          <div className="detail-card" onClick={(e) => e.stopPropagation()}>
+            <div className="detail-header">
+              <div className="detail-title">Create Quick Message Template</div>
+              <button className="detail-close" onClick={() => setShowTemplateModal(false)}>
+                <i className="fas fa-times" />
+              </button>
+            </div>
+            <div className="detail-body">
+              <div className="detail-row">
+                <span>Title</span>
+                <input
+                  type="text"
+                  value={newTemplate.title}
+                  onChange={(e) => setNewTemplate((t) => ({ ...t, title: e.target.value }))}
+                  placeholder="Template title"
+                  style={{ flex: 1, border: `1px solid ${resolvedTheme.detailBorder}`, borderRadius: 8, padding: '8px 10px' }}
+                />
+              </div>
+              <div className="detail-row" style={{ alignItems: 'flex-start' }}>
+                <span>Message</span>
+                <textarea
+                  value={newTemplate.desc}
+                  onChange={(e) => setNewTemplate((t) => ({ ...t, desc: e.target.value }))}
+                  placeholder="Message body"
+                  rows={4}
+                  style={{ flex: 1, border: `1px solid ${resolvedTheme.detailBorder}`, borderRadius: 8, padding: '10px' }}
+                />
+              </div>
+              <div className="detail-row">
+                <span>Style</span>
+                <select
+                  value={newTemplate.cls}
+                  onChange={(e) => setNewTemplate((t) => ({ ...t, cls: e.target.value }))}
+                  style={{ flex: 1, border: `1px solid ${resolvedTheme.detailBorder}`, borderRadius: 8, padding: '8px 10px' }}
+                >
+                  <option value="">Default</option>
+                  <option value="critical">Critical</option>
+                  <option value="urgent">Urgent</option>
+                </select>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                <button className="btn" onClick={() => setShowTemplateModal(false)}><i className="fas fa-times" /> Cancel</button>
+                <button className="btn btn-primary" onClick={saveTemplate}><i className="fas fa-save" /> Save Template</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showDetail && detailMessage && (
         <div className="detail-modal" onClick={closeDetail}>
