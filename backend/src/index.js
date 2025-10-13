@@ -41,6 +41,16 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/admin', adminRoutes);
+
+// Debug endpoint to check current user (development only)
+app.get('/api/debug/user', authenticate, (req, res) => {
+  res.json({
+    user: req.user,
+    tokenValid: true,
+    timestamp: new Date().toISOString()
+  });
+});
+
 app.use('/api/inventory', inventoryRoutes);
 app.use('/api/inventory/expenses', inventoryExpenseRoutes);
 app.use('/api/emergency-alerts', emergencyAlertRoutes);
