@@ -13,6 +13,9 @@ router.use(authenticate);
 // List with filters and pagination
 router.get('/', ctrl.getItems);
 
+// Expense records endpoint
+router.get('/expenses', ctrl.getExpenseRecords);
+
 // Read one
 router.get('/:id', ctrl.getItemById);
 

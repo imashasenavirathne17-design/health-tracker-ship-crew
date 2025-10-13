@@ -47,7 +47,7 @@ import InventoryStorageZones from './pages/dashboards/InventoryStorageZones';
 import InventoryReports from './pages/dashboards/InventoryReports';
 import InventoryAuditTrail from './pages/dashboards/InventoryAuditTrail';
 import InventoryBarcodeScanning from './pages/dashboards/InventoryBarcodeScanning';
-import InventoryPredictiveRestocking from './pages/dashboards/InventoryPredictiveRestocking';
+import InventoryExpenseManagement from './pages/dashboards/InventoryExpenseManagement';
 import InventoryFleetTransfer from './pages/dashboards/InventoryFleetTransfer';
 import AdminDashboard from './pages/dashboards/AdminDashboard';
 import AdminUserManagement from './pages/dashboards/AdminUserManagement';
@@ -155,7 +155,7 @@ function App() {
           <Route path="/dashboard/inventory/audit-trail" element={<InventoryAuditTrail />} />
           <Route path="/dashboard/inventory/barcode" element={<InventoryBarcodeScanning />} />
           <Route path="/dashboard/inventory/waste" element={<InventoryWasteDisposal />} />
-          <Route path="/dashboard/inventory/predict" element={<InventoryPredictiveRestocking />} />
+          <Route path="/dashboard/inventory/expense" element={<InventoryExpenseManagement />} />
           <Route path="/dashboard/inventory/transfer" element={<InventoryFleetTransfer />} />
         </Route>
 
